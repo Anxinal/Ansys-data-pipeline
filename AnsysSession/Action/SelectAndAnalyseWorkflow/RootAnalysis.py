@@ -7,22 +7,23 @@ from .IsolatedProcedure import IsolatedProcedure
 from .RootCandidates import RootCandidates
 from .RootCase import RootCase
 from .SelectForAnalysis import SelectNecessaryComponents
+from ..AnalysisActions.ResolveProbeGeometry import ResolveProbeGeometry
 
 
 class RootAnalysis(IsolatedProcedure):
-    """A RootCase per generated combination under ``run_dir``; ``result`` lists their results.
-
-    Every row is checked here, before anything changes. The critical parts are selected once, each
-    case only swaps the board, and the project is saved after the original state is back, so a
-    workflow saves only restored state. <run_dir>/original_state.json records the restoration.
-    """
+    """Preflight fixed probe geometry, solve each combination, then restore and save."""
 
     def __init__(self, session, settings, bz_options, run_dir, procedure=None):
         candidates = RootCandidates(session, settings)
-        self.cases, previous = [], None
+        self.cases, previous, geometries = [], None, {}
         for index, candidate in enumerate(candidates.run(), 1):
+            board = candidate.section.board
+            if board.name not in geometries:
+                geometries[board.name] = ResolveProbeGeometry(session,board,settings.BOARD_SURFACE_Z,
+                    settings.DEFAULT_SCAN_HEIGHT,settings.J_PLANE_FRACTION).run()
             folder = f"case_{index}_VCC{candidate.pair.a.value}_GND{candidate.pair.b.value}"
             options = {'procedure':procedure} if procedure is not None else {}
+            options['geometry'] = geometries[board.name]
             self.cases.append(RootCase(session, candidate, bz_options, Path(run_dir) / folder, previous, **options))
             previous = candidate.section.board
         steps = [SelectNecessaryComponents(session), *self.cases]

@@ -13,7 +13,7 @@ from main import bz_options, check_settings
 def settings(**changes):
     """configs.py's settings with ``changes`` applied, without touching the module."""
     values = {name: getattr(configs, name) for name in dir(configs) if name.isupper()}
-    return types.SimpleNamespace(**{**values, **changes})
+    return types.SimpleNamespace(**{**values,'BOARD_SURFACE_Z':1.2, **changes})
 
 
 class CliTests(unittest.TestCase):

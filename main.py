@@ -8,6 +8,7 @@ its "Run" section (RUN_MODE picks analyse or sections).
 """
 
 from pathlib import Path
+from math import isfinite
 
 import configs
 from Chips import ChipSection
@@ -29,13 +30,20 @@ def check_settings(settings=configs):
         raise ValueError(f"project file does not exist: {settings.DEFAULT_INPUT_PATH}")
     if mode == "sections" and not Path(settings.SECTIONS_FILE or "").is_file():
         raise ValueError(f"section file does not exist: {settings.SECTIONS_FILE!r} (configs.SECTIONS_FILE)")
+    surface = getattr(settings,'BOARD_SURFACE_Z',None)
+    if not isinstance(surface,(int,float)) or not isfinite(surface):
+        raise ValueError('Set configs.BOARD_SURFACE_Z to the fixed physical board-surface z coordinate')
+    height = settings.DEFAULT_SCAN_HEIGHT
+    if not isinstance(height,(int,float)) or not isfinite(height) or height < 0:
+        raise ValueError('DEFAULT_SCAN_HEIGHT must be a finite, nonnegative probe height')
 
 
 def bz_options(settings=configs):
     """The Bz analysis settings, as the keyword arguments of BzProcedure."""
     return dict(setup=settings.DEFAULT_SETUP,
                 scan_height=settings.DEFAULT_SCAN_HEIGHT, step=settings.DEFAULT_GRID_STEP,
-                cores=settings.CORES, solve=settings.SOLVE)
+                cores=settings.CORES, solve=settings.SOLVE, surface_z=settings.BOARD_SURFACE_Z,
+                plane_fraction=settings.J_PLANE_FRACTION,z_output_dir=Path(settings.DEFAULT_OUTPUT_DIR)/'Z')
 
 
 def run_sections(session, settings=configs):
@@ -51,7 +59,9 @@ def run_sections(session, settings=configs):
 def j_options(settings=configs):
     """Current-density options, using the default conductor-interior plane."""
     return dict(setup=settings.DEFAULT_SETUP, step=settings.DEFAULT_GRID_STEP,
-                plane_fraction=settings.J_PLANE_FRACTION, cores=settings.CORES, solve=settings.SOLVE)
+                plane_fraction=settings.J_PLANE_FRACTION, cores=settings.CORES, solve=settings.SOLVE,
+                surface_z=settings.BOARD_SURFACE_Z,probe_height=settings.DEFAULT_SCAN_HEIGHT,
+                z_output_dir=Path(settings.DEFAULT_OUTPUT_DIR)/'Z')
 
 
 def run_j_sections(session, settings=configs):

@@ -22,10 +22,13 @@ class RootCase(AnsysProcedure):
     ``bz_options`` holds the chosen procedure's options; the export goes to ``case_dir``.
     """
 
-    def __init__(self, session, candidate, bz_options, case_dir, previous_board=None, procedure=BzProcedure):
+    def __init__(self, session, candidate, bz_options, case_dir, previous_board=None, procedure=BzProcedure, geometry=None):
         section, pair = candidate.section, candidate.pair
         self.case_dir = Path(case_dir)
-        self.analysis = procedure(session, section.board, **{**bz_options, "output_dir": self.case_dir})
+        options = {**bz_options,'output_dir':self.case_dir,'case_id':self.case_dir.name}
+        if geometry is not None:
+            options['geometry'] = geometry
+        self.analysis = procedure(session,section.board,**options)
         steps = [*board_steps(session, section.board, previous_board),
                  SetTerminalPositions(session, section, pair), CheckValidity(session), self.analysis]
         super().__init__(steps, session, self.case_dir.name)

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from configs import BZ_EXPRESSION, DEFAULT_GRID_STEP, DEFAULT_OUTPUT_DIR, DEFAULT_SCAN_HEIGHT, DEFAULT_SETUP
+from configs import BOARD_SURFACE_Z, BZ_EXPRESSION, DEFAULT_GRID_STEP, DEFAULT_OUTPUT_DIR, DEFAULT_SCAN_HEIGHT, DEFAULT_SETUP
 
 from ...utils import file_stem
 from ..Action import AnsysAction
@@ -24,7 +24,8 @@ class BzExport(AnsysAction):
     """Export the Bz image above ``board`` (a Component); the summary ends up in ``self.result``."""
 
     def __init__(self, session, board, setup=DEFAULT_SETUP, output_dir=DEFAULT_OUTPUT_DIR,
-                 scan_height=DEFAULT_SCAN_HEIGHT, step=DEFAULT_GRID_STEP, label="export"):
+                 scan_height=DEFAULT_SCAN_HEIGHT, step=DEFAULT_GRID_STEP, label="export",
+                 geometry=None, surface_z=BOARD_SURFACE_Z):
         super().__init__(session, label)
         self.board = board
         self.setup = setup
@@ -32,6 +33,7 @@ class BzExport(AnsysAction):
         self.scan_height = scan_height
         self.step = step
         self.units = session.units
+        self.geometry, self.surface_z = geometry, surface_z
 
     @property
     def solution(self):
@@ -63,9 +65,11 @@ class BzExport(AnsysAction):
         return self.SUCCESS
 
     def image_plane(self):
-        """(start, stop, step) of a grid over the board's XY extent, scan_height above its top."""
-        xmin, ymin, _, xmax, ymax, zmax = self.board.bounding_box
-        z = zmax + self.scan_height
+        """XY bounds of the selected conductor, at the fixed global probe plane."""
+        xmin, ymin, _, xmax, ymax, _ = self.board.bounding_box
+        if self.geometry is None and self.surface_z is None:
+            raise ValueError('Set BOARD_SURFACE_Z to the physical board surface coordinate')
+        z = self.geometry.probe_z if self.geometry is not None else self.surface_z+self.scan_height
         return (xmin, ymin, z), (xmax, ymax, z), (self.step, self.step, 0)
 
     def export_bz(self, start, stop, step):

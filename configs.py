@@ -20,7 +20,8 @@ SOLVE = True  # False reuses the setup's existing solution
 # --- Bz analysis (Action/AnalysisActions/) ---
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "Result"  # root of every run's output
 DEFAULT_SETUP = "Setup1"
-DEFAULT_SCAN_HEIGHT = 0.060  # image plane height above the board's top face
+BOARD_SURFACE_Z = 1.93002286  # fixed top-surface macro for this chip, excluding pins/spheres
+DEFAULT_SCAN_HEIGHT = 0.060  # probe height above BOARD_SURFACE_Z, in model units
 DEFAULT_GRID_STEP = 0.030  # image pixel size; also the Position grid step
 # Fields-calculator named expression for the smoothed z-component of B;
 # BzAnalysis creates it in the project when it is missing.

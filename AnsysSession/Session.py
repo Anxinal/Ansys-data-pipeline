@@ -161,6 +161,10 @@ class Session:
         """The named components, reading geometry only for them instead of a full snapshot."""
         return self._reader.selected_components(names)
 
+    def z_bounds(self, name):
+        """Read only the named object's global z bounds through DesignReader."""
+        return self._reader.z_bounds(name)
+
     def details(self, component):
         """The extras of one object a report shows (id, solve inside, group, volume, area, ...)."""
         return self._reader.details(component)

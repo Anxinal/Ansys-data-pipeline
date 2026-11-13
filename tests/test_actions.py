@@ -81,7 +81,8 @@ from AnsysSession.Action.SelectAndAnalyseWorkflow.RootAnalysis import RootAnalys
 folder = Path(tempfile.mkdtemp())
 run_dir, sections = folder / 'run', folder / 'sections.txt'
 settings = types.SimpleNamespace(SECTIONS_FILE=sections, DEFAULT_GND='GND', DEFAULT_VCC='VCC',
-                                 DEFAULT_SPEHRE=['Sphere_GND', 'Sphere_VCC'])
+                                 DEFAULT_SPEHRE=['Sphere_GND', 'Sphere_VCC'],BOARD_SURFACE_Z=1.2,
+                                 DEFAULT_SCAN_HEIGHT=0.06,J_PLANE_FRACTION=0.5)
 options = dict(setup='Setup1', output_dir='unused', scan_height=0.06, step=0.5, cores=None, solve=True)
 groups['Solids'] = ['BoardA', 'BoardB', 'VCC', 'GND', 'Sphere_GND', 'Sphere_VCC', 'Region', 'Other']
 values = {'PinCount': '7', 'PinCountGND': '8'}
@@ -389,6 +390,7 @@ assert selected == [] and groups['Non Model'] == ['C'], groups
     def test_bz_procedure_solves_and_exports_through_the_session(self):
         self.run_isolated(r'''
 import tempfile
+from pathlib import Path
 from AnsysSession.Action.AnalysisActions.BzProcedure import BzProcedure
 app.setup_names = ['Setup1']
 app.analyze_setup.return_value = True
@@ -403,12 +405,15 @@ def write_grid(path, *arguments):
         stream.write('x y z Bz\n' + '0 0 1 0.001\n1 0 1 0.002\n0 1 1 0.003\n1 1 1 0.004\n' * 5)
 reporter.ExportOnGrid.side_effect = write_grid
 board = Mock(bounding_box=[0, 0, 0, 1, 1, 1])
-result = BzProcedure(session, board, output_dir=tempfile.mkdtemp(), step=0.5).run()
+board.name = 'Board'
+folder = tempfile.mkdtemp()
+result = BzProcedure(session,board,output_dir=folder,step=0.5,surface_z=1.2,z_output_dir=Path(folder)/'Z').run()
 app.analyze_setup.assert_called_once_with('Setup1', cores=None)
 reporter.AddNamedExpression.assert_called_once()
 arguments = reporter.ExportOnGrid.call_args.args
 assert arguments[0].endswith('P_D1_Setup1_Bz.fld') and arguments[1][:2] == ['0mm', '0mm'], arguments
 assert arguments[4] == 'Setup1 : LastAdaptive' and arguments[5] == ['w:=', ['2mm']], arguments
+assert arguments[1][2] == '1.26mm', arguments
 assert result['solution'] == 'Setup1 : LastAdaptive' and result['Bz max (T)'] == 0.004, result
 ''')
 

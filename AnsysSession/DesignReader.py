@@ -47,6 +47,13 @@ class DesignReader:
         """The live value of a design variable, as AEDT shows it."""
         return str(self.app.odesign.GetVariableValue(name))
 
+    def z_bounds(self, name):
+        """Global z bounds of exactly one named object, in model units."""
+        box = [float(value) for value in self.oeditor.GetObjectBoundingBox(name)]
+        if len(box) != 6:
+            raise ValueError(f'Invalid bounding box for {name}: {box}')
+        return box[2], box[5]
+
     def move_operations(self, name):
         """[(operation, [x, y, z expressions])] of the Move operations in an object's history."""
         history = self.oeditor.GetChildObject(name)

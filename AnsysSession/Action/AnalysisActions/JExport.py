@@ -9,18 +9,19 @@ from .JImage import write_j_image
 
 class JExport(AnsysAction):
     def __init__(self, session, board, setup=DEFAULT_SETUP, output_dir=DEFAULT_OUTPUT_DIR/'J',
-                 step=DEFAULT_GRID_STEP, plane_fraction=J_PLANE_FRACTION):
+                 step=DEFAULT_GRID_STEP, plane_fraction=J_PLANE_FRACTION, geometry=None):
         super().__init__(session, 'Export_J')
         if step <= 0 or not 0 < plane_fraction < 1:
             raise ValueError('J needs positive grid spacing and an interior plane_fraction in (0, 1)')
         self.board, self.setup, self.step = board, setup, step
         self.output_dir, self.fraction = Path(output_dir).resolve(), plane_fraction
+        self.geometry = geometry
 
     def image_plane(self):
         xmin,ymin,zmin,xmax,ymax,zmax = self.board.bounding_box
         if zmax <= zmin:
             raise ValueError('Volume current density needs a conductor with nonzero thickness')
-        z = zmin + self.fraction*(zmax-zmin)
+        z = self.geometry.current_z if self.geometry is not None else zmin+self.fraction*(zmax-zmin)
         return (xmin,ymin,z),(xmax,ymax,z),(self.step,self.step,0)
 
     def act(self):

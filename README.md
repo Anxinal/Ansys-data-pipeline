@@ -75,6 +75,31 @@ Cells extending beyond the 20-by-20 pin array are flagged rather than assigned a
 
 ### Current-density magnitude
 
+The virtual probe uses one chip-wide reference: `BOARD_SURFACE_Z = 1.93002286`
+in model units (mm for this chip). `DEFAULT_SCAN_HEIGHT = 0.060` is the probe's
+height above that surface. Every Bz case therefore samples at `z = 1.99002286 mm`,
+independent of the selected conductor's height. The reference excludes pins and spheres.
+
+`ResolveProbeGeometry`, an `AnsysAction`, reads only the selected conductor's z
+bounds through `Session.z_bounds()` and `DesignReader`. Its J plane is computed
+using `J_PLANE_FRACTION`. The same immutable geometry feeds the field exporters
+and the `ZExport` action. Existing CAD changes remain in `ModelEditor`.
+
+After a successful Bz or J export, Z labels are written to
+`DEFAULT_OUTPUT_DIR/Z/<project>/<design>/<board>/<case>/z.json` and `z.npz`.
+They contain the fixed surface, probe height and absolute z, current-plane z,
+conductor bounds, current depth below the surface, probe-to-current distance,
+probe-to-conductor-top distance, model units, pin counts, and associated field paths.
+The NPZ uses numeric/string arrays and loads with `allow_pickle=False`.
+For this chip's `L4L3_Separate87`, the default J plane is approximately
+`1.70502286 mm`, giving `0.285 mm` probe-to-current separation and `0.060 mm`
+probe-to-conductor-top separation. This is a slice-specific label for the J grid.
+
+Probe geometry is validated before temporary root isolation. Missing/non-finite
+references, invalid probe heights, and a probe below the active conductor top
+are rejected. JSON and NPZ outputs are staged through temporary files.
+Earlier exports retain their original probe-plane definitions; they are not relabelled.
+
 For a GUI run from VS Code, open `run_j_gui.py` and choose **Run Python File** with
 the project's `.venv` interpreter, or select **J analysis (AEDT GUI)** and press F5.
 The board and pin pool are editable at the top of that file. It uses the configured
