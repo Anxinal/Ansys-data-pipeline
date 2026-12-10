@@ -42,6 +42,12 @@ def change_flags(arguments):
 
 native.ChangeProperty.side_effect = change_flags
 native.GetObjectBoundingBox.return_value = [0, 0, 0, 1, 1, 1]
+def write_surface(path, names):
+    from pathlib import Path
+    assert len(names) == 1
+    Path(path).write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 0 1 1\n'
+                          'f 1 2 3\nf 4 5 6\n')
+native.ExportModelMeshToFile.side_effect = write_surface
 '''
 
 

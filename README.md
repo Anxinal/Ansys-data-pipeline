@@ -91,9 +91,30 @@ They contain the fixed surface, probe height and absolute z, current-plane z,
 conductor bounds, current depth below the surface, probe-to-current distance,
 probe-to-conductor-top distance, model units, pin counts, and associated field paths.
 The NPZ uses numeric/string arrays and loads with `allow_pickle=False`.
-For this chip's `L4L3_Separate87`, the default J plane is approximately
-`1.70502286 mm`, giving `0.285 mm` probe-to-current separation and `0.060 mm`
-probe-to-conductor-top separation. This is a slice-specific label for the J grid.
+Schema version 2 additionally exports `x`, `y`, `conductor_surface_z[ny,nx]`,
+`probe_to_surface_z[ny,nx]`, and a boolean `valid[ny,nx]` mask. The distance is
+`probe_z - conductor_surface_z` at each physical XY sample. Empty areas and holes
+have `valid=False` and NaN in both surface arrays; they are never filled with zero.
+`probe_to_surface_z` is the spatial Z label. The older scalar `probe_to_current_z`
+remains metadata describing the J sampling plane, not the local conductor surface.
+
+`SampleConductorSurface`, an `AnsysAction`, reads only the selected board through
+`Session.surface_triangles()` and `DesignReader`. AEDT exports that object's
+triangulated surface, whose coordinates are checked against its CAD bounds.
+`Chips.SurfaceRaster` finds the highest vertical triangle intersection below the
+fixed probe at each exported field coordinate. Overlapping conductor surfaces use
+the nearest upper surface. Pins, spheres and other boards are excluded. Curved
+surfaces and hole boundaries inherit AEDT's tessellation approximation; raster
+resolution follows the field export's `DEFAULT_GRID_STEP`, without resizing.
+Associated Bz and J exports must have exactly matching XY axes.
+
+For `L4L3_Separate87`, the saved VCC317/GND376 case has 23,655 valid and 33,963
+masked samples on a 297-by-194 grid; surface distances range from approximately
+0.060 to 0.460 mm. The J plane remains at approximately 1.70502286 mm, with a
+separate scalar probe-to-J-plane distance of 0.285 mm.
+Run `plot_z.py` in VS Code to plot the saved surface map with empty areas in gray.
+`refresh_z_surface.py` refreshes this example's Z map from the configured project
+without solving or changing pins/model flags; saved excitation labels are retained.
 
 Probe geometry is validated before temporary root isolation. Missing/non-finite
 references, invalid probe heights, and a probe below the active conductor top

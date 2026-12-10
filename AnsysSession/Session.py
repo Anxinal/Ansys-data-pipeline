@@ -165,6 +165,10 @@ class Session:
         """Read only the named object's global z bounds through DesignReader."""
         return self._reader.z_bounds(name)
 
+    def surface_triangles(self, name, folder):
+        """Read exactly one named object's surface through DesignReader."""
+        return self._reader.surface_triangles(name, folder)
+
     def details(self, component):
         """The extras of one object a report shows (id, solve inside, group, volume, area, ...)."""
         return self._reader.details(component)

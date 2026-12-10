@@ -18,6 +18,7 @@ from configs import GRID_SIZE, TYPE_GROUPS
 from ImageData.BoardImage import BoardImage, crop_to_content
 from PIL import Image
 from .utils import file_stem, safe
+from .SurfaceMesh import read_triangles
 
 
 class DesignReader:
@@ -53,6 +54,17 @@ class DesignReader:
         if len(box) != 6:
             raise ValueError(f'Invalid bounding box for {name}: {box}')
         return box[2], box[5]
+
+    def surface_triangles(self, name, folder):
+        """Export just the named object's surface, in global model coordinates."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError('A surface export needs one explicit object name')
+        bounds = [float(v) for v in self.oeditor.GetObjectBoundingBox(name)]
+        if len(bounds) != 6:
+            raise ValueError(f'Invalid bounding box for {name}')
+        path = Path(folder) / 'conductor.obj'
+        self.oeditor.ExportModelMeshToFile(str(path), [name])
+        return read_triangles(path, bounds)
 
     def move_operations(self, name):
         """[(operation, [x, y, z expressions])] of the Move operations in an object's history."""
