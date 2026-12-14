@@ -193,6 +193,9 @@ class Session:
     def export_field_on_grid(self, expression, path, start, stop, step, solution):
         self._reader.export_field_on_grid(expression, path, start, stop, step, solution)
 
+    def export_field_at_points(self, expression, path, points, solution):
+        self._reader.export_field_at_points(expression, path, points, solution)
+
     def obtain_image_snapshot(self, component):
         """A BoardImage of ``component``; AEDT must run in graphical mode and configs.GRID_SIZE be set."""
         return self._reader.obtain_image_snapshot(component)

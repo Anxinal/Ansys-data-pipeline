@@ -1,6 +1,7 @@
 from dataclasses import replace
 
-from configs import DEFAULT_GND, DEFAULT_GRID_STEP, DEFAULT_VCC
+from configs import DEFAULT_GND, DEFAULT_VCC
+from .GridSpacing import DEFAULT_XY_STEP
 
 from .Chip import Chip
 from .Positions import Position, PositionSampler
@@ -26,7 +27,7 @@ class ChipSection(Chip):
     def board(self):
         return self.boards[0]
 
-    def feasible_positions(self, step=DEFAULT_GRID_STEP, origin=None):
+    def feasible_positions(self, step=DEFAULT_XY_STEP, origin=None):
         """PLACEHOLDER: the grid Positions GND/VCC may be moved to.
 
         Replace this with the real feasible positions. For now they are the
@@ -37,7 +38,7 @@ class ChipSection(Chip):
         # z=None: whatever moves onto these cells keeps its own height.
         return [replace(t.position_on(step, origin), z=None) for t in (self.vcc, self.gnd)]
 
-    def terminal_positions(self, step=DEFAULT_GRID_STEP, origin=None, sampler=None):
+    def terminal_positions(self, step=DEFAULT_XY_STEP, origin=None, sampler=None):
         """Where the VCC and GND copies go, as {"VCC": Position, "GND": Position}.
 
         A pair sampled from feasible_positions() by ``sampler`` (default: the

@@ -3,6 +3,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from tempfile import mkdtemp
 
 import configs
 from main import check_settings
@@ -14,7 +15,9 @@ def prepare(board, pins):
     if len(set(pins)) < 2 or any(not isinstance(pin, int) or pin < 0 for pin in pins):
         raise ValueError('PINS needs at least two different nonnegative integer pin counts')
     stamp = datetime.now(timezone(timedelta(hours=8))).strftime('%Y%m%d_%H%M%S_%f')
-    run_root = Path(configs.DEFAULT_OUTPUT_DIR).resolve()/f'J_GUI_{stamp}'
+    parent = Path(configs.DEFAULT_OUTPUT_DIR).resolve()
+    parent.mkdir(parents=True,exist_ok=True)
+    run_root = Path(mkdtemp(prefix=f'J_GUI_{stamp}_',dir=parent))
     output = run_root/'J'
     temp = output/'temp'
     temp.mkdir(parents=True, exist_ok=True)

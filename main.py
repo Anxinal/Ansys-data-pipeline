@@ -36,12 +36,19 @@ def check_settings(settings=configs):
     height = settings.DEFAULT_SCAN_HEIGHT
     if not isinstance(height,(int,float)) or not isfinite(height) or height < 0:
         raise ValueError('DEFAULT_SCAN_HEIGHT must be a finite, nonnegative probe height')
+    for name in ('DEFAULT_X_STEP','DEFAULT_Y_STEP','DEFAULT_Z_STEP'):
+        value = getattr(settings,name,None)
+        if isinstance(value,bool) or not isinstance(value,(int,float)) or not isfinite(value) or value <= 0:
+            raise ValueError(f'{name} must be a finite positive grid spacing')
+    offset = getattr(settings,'J_SURFACE_OFFSET',configs.J_SURFACE_OFFSET)
+    if isinstance(offset,bool) or not isinstance(offset,(int,float)) or not isfinite(offset) or offset <= 0:
+        raise ValueError('J_SURFACE_OFFSET must be finite and positive')
 
 
 def bz_options(settings=configs):
     """The Bz analysis settings, as the keyword arguments of BzProcedure."""
     return dict(setup=settings.DEFAULT_SETUP,
-                scan_height=settings.DEFAULT_SCAN_HEIGHT, step=settings.DEFAULT_GRID_STEP,
+                scan_height=settings.DEFAULT_SCAN_HEIGHT, x_step=settings.DEFAULT_X_STEP,y_step=settings.DEFAULT_Y_STEP,
                 cores=settings.CORES, solve=settings.SOLVE, surface_z=settings.BOARD_SURFACE_Z,
                 plane_fraction=settings.J_PLANE_FRACTION,z_output_dir=Path(settings.DEFAULT_OUTPUT_DIR)/'Z')
 
@@ -57,10 +64,11 @@ def run_sections(session, settings=configs):
 
 
 def j_options(settings=configs):
-    """Current-density options, using the default conductor-interior plane."""
-    return dict(setup=settings.DEFAULT_SETUP, step=settings.DEFAULT_GRID_STEP,
+    """Current-density options, sampling just inside the conductor surface."""
+    return dict(setup=settings.DEFAULT_SETUP, x_step=settings.DEFAULT_X_STEP,y_step=settings.DEFAULT_Y_STEP,
                 plane_fraction=settings.J_PLANE_FRACTION, cores=settings.CORES, solve=settings.SOLVE,
                 surface_z=settings.BOARD_SURFACE_Z,probe_height=settings.DEFAULT_SCAN_HEIGHT,
+                surface_offset=getattr(settings,'J_SURFACE_OFFSET',configs.J_SURFACE_OFFSET),
                 z_output_dir=Path(settings.DEFAULT_OUTPUT_DIR)/'Z')
 
 

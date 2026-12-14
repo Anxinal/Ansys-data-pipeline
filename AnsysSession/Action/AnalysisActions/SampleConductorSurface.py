@@ -1,20 +1,20 @@
 """Read only the named board's tessellation and sample its upper surface."""
-from tempfile import TemporaryDirectory
 import numpy as np
 from Chips.SurfaceRaster import surface_distances
-from ..Action import AnsysAction
+from .SurfaceMeshAction import SurfaceMeshAction
 
 
-class SampleConductorSurface(AnsysAction):
-    def __init__(self, session, board, geometry, x, y, folder):
-        super().__init__(session, 'Sample_conductor_surface')
-        self.board, self.geometry = board, geometry
-        self.x, self.y, self.folder = x, y, folder
+class SampleConductorSurface(SurfaceMeshAction):
+    def __init__(self, session, board, geometry, x, y, folder, cache=None):
+        super().__init__(session,board,geometry,folder,'Sample_conductor_surface',cache)
+        self.x, self.y = x, y
 
     def act(self):
-        self.folder.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(prefix='surface_', dir=self.folder) as temporary:
-            triangles = self.session.surface_triangles(self.board.name, temporary)
+        key = self.sample_key(self.x,self.y,'surface')
+        self.result = self.cached(key)
+        if self.result is not None:
+            return self.SUCCESS
+        triangles = self.mesh()
         arrays = surface_distances(triangles, self.x, self.y, self.geometry.probe_z)
         valid = arrays['valid']
         distance = arrays['probe_to_surface_z'][valid]
@@ -26,5 +26,8 @@ class SampleConductorSurface(AnsysAction):
                     'masked_pixels':int(valid.size-valid.sum()),
                     'surface_distance_min':float(np.min(distance)),
                     'surface_distance_max':float(np.max(distance))}
+        for array in arrays.values():
+            array.setflags(write=False)
         self.result = metadata, arrays
+        self.remember(key)
         return self.SUCCESS

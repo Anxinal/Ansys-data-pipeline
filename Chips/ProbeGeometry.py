@@ -38,3 +38,7 @@ class ProbeGeometry:
                 'conductor_top_depth':self.surface_z-self.z_max,
                 'probe_to_current_z':self.probe_z-self.current_z,
                 'probe_to_conductor_top_z':self.probe_z-self.z_max, 'units':self.units}
+
+    def surface_metadata(self):
+        return {key:value for key,value in self.metadata().items() if key not in
+                ('current_z','current_reference','current_depth','probe_to_current_z')}

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from Chips.SurfaceCache import SurfaceCache
 
 from .IsolatedProcedure import IsolatedProcedure
 from .RootCandidates import RootCandidates
@@ -15,6 +16,8 @@ class RootAnalysis(IsolatedProcedure):
 
     def __init__(self, session, settings, bz_options, run_dir, procedure=None):
         candidates = RootCandidates(session, settings)
+        self.surface_cache = SurfaceCache()
+        bz_options = {**bz_options,'surface_cache':self.surface_cache}
         self.cases, previous, geometries = [], None, {}
         for index, candidate in enumerate(candidates.run(), 1):
             board = candidate.section.board

@@ -22,12 +22,15 @@ DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "Result"  # root of every
 DEFAULT_SETUP = "Setup1"
 BOARD_SURFACE_Z = 1.93002286  # fixed top-surface macro for this chip, excluding pins/spheres
 DEFAULT_SCAN_HEIGHT = 0.060  # probe height above BOARD_SURFACE_Z, in model units
-DEFAULT_GRID_STEP = 0.030  # image pixel size; also the Position grid step
+DEFAULT_X_STEP = 0.030  # field-export spacing along global X, in model units
+DEFAULT_Y_STEP = 0.030  # field-export spacing along global Y, in model units
+DEFAULT_Z_STEP = 0.010  # spacing for 3D exports; 2D exports use a zero Z step
 # Fields-calculator named expression for the smoothed z-component of B;
 # BzAnalysis creates it in the project when it is missing.
 BZ_EXPRESSION = "smoothscalBz"
 J_EXPRESSION = "magJ"  # magnitude of the volume current-density vector, A/m^2
 J_PLANE_FRACTION = 0.5  # plane through the conductor thickness (0=bottom, 1=top)
+J_SURFACE_OFFSET = 0.005  # inward J sampling offset; capped at 1/4 local thickness
 
 # Fields-calculator expressions Session.get_session_info checks for. AEDT can
 # check a named expression by name but has no call that lists them all.
