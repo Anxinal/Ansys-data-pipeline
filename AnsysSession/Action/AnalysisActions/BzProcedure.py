@@ -1,10 +1,12 @@
 """The Bz procedure: analyse (solve) the active design, then export its Bz image."""
 
-from configs import DEFAULT_GRID_STEP, DEFAULT_OUTPUT_DIR, DEFAULT_SCAN_HEIGHT, DEFAULT_SETUP
+from pathlib import Path
+from configs import BOARD_SURFACE_Z, DEFAULT_X_STEP, DEFAULT_Y_STEP, DEFAULT_OUTPUT_DIR, DEFAULT_SCAN_HEIGHT, DEFAULT_SETUP, J_PLANE_FRACTION
 
 from ..Action import AnsysProcedure
 from .Analysis import BzAnalysis
-from .Export import BzExport
+from .Exports import BzExport, ZExport
+from .ResolveProbeGeometry import ResolveProbeGeometry
 
 # Bz results get their own sub-folder of the shared output root.
 BZ_OUTPUT_DIR = DEFAULT_OUTPUT_DIR / "Bz"
@@ -17,12 +19,16 @@ class BzProcedure(AnsysProcedure):
     """
 
     def __init__(self, session, board, setup=DEFAULT_SETUP, output_dir=BZ_OUTPUT_DIR,
-                 scan_height=DEFAULT_SCAN_HEIGHT, step=DEFAULT_GRID_STEP, cores=None, solve=True, label="bz"):
-        self.export = BzExport(session, board, setup, output_dir, scan_height, step)
-        actions = [BzAnalysis(session, setup, cores), self.export] if solve else [self.export]
+                 scan_height=DEFAULT_SCAN_HEIGHT, step=None, cores=None, solve=True, label="bz",
+                 surface_z=BOARD_SURFACE_Z, plane_fraction=J_PLANE_FRACTION, geometry=None,
+                 z_output_dir=None, case_id='standalone', *, x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP, surface_cache=None):
+        geometry = geometry or ResolveProbeGeometry(session,board,surface_z,scan_height,plane_fraction).run()
+        self.export = BzExport(session, board, setup, output_dir, scan_height, step,geometry=geometry,x_step=x_step,y_step=y_step)
+        self.z_export = ZExport(session,board,geometry,z_output_dir or Path(output_dir).parent/'Z',case_id,[self.export],surface_cache=surface_cache)
+        actions = ([BzAnalysis(session,setup,cores)] if solve else []) + [self.export,self.z_export]
         super().__init__(actions, session, label)
 
     def act(self):
         status = super().act()
-        self.result = self.export.result
+        self.result = {**self.export.result,**(self.z_export.result or {})} if self.export.result else None
         return status

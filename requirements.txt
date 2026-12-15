@@ -3,5 +3,7 @@ pyaedt==1.0.1
 numpy==2.5.4
 # Image snapshots and board-image processing (PIL).
 Pillow==13.0.0
+# Plot saved MFI/current-density arrays without connecting to AEDT.
+matplotlib==3.11.2
 # CNN-based section generation (Chips/Generators/CNNGenerator.py); macOS wheels include MPS support.
 torch==2.14.1

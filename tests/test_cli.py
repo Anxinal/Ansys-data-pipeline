@@ -13,7 +13,7 @@ from main import bz_options, check_settings
 def settings(**changes):
     """configs.py's settings with ``changes`` applied, without touching the module."""
     values = {name: getattr(configs, name) for name in dir(configs) if name.isupper()}
-    return types.SimpleNamespace(**{**values, **changes})
+    return types.SimpleNamespace(**{**values,'BOARD_SURFACE_Z':1.2, **changes})
 
 
 class CliTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class CliTests(unittest.TestCase):
     def test_bz_options_come_from_the_settings(self):
         options = bz_options(settings(CORES=8, SOLVE=False, DEFAULT_SETUP="Setup2"))
         self.assertEqual((options["cores"], options["solve"], options["setup"]), (8, False, "Setup2"))
-        self.assertEqual(options["step"], configs.DEFAULT_GRID_STEP)
+        self.assertEqual((options['x_step'],options['y_step']), (configs.DEFAULT_X_STEP,configs.DEFAULT_Y_STEP))
 
     def test_session_forwards_gui_and_keep_open_options(self):
         code = r'''

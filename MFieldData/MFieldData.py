@@ -1,10 +1,6 @@
+"""Magnetic flux-density z component, in tesla."""
+from .FieldData import FieldData
 
-class MFieldData:
 
-    def __init__(self, path: str):
-        self.path = path
-        pass
-
-    def read(self):
-        """read the MFieldData from the data repository"""
-        pass
+class MFieldData(FieldData):
+    value_key,quantity,field_units = 'bz','Bz','T'

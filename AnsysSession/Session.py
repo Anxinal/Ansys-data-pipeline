@@ -36,6 +36,15 @@ class Session:
         self._editor = ModelEditor(self._app)
         self._snapshot = None
 
+    @classmethod
+    def from_app(cls, path, app):
+        """Wrap an already connected AEDT app without launching another desktop."""
+        session = cls.__new__(cls)
+        session.path, session._app = str(path), app
+        session._reader, session._editor = DesignReader(app), ModelEditor(app)
+        session._snapshot = None
+        return session
+
     @property
     def design(self):
         return self._app.design_name
@@ -112,14 +121,18 @@ class Session:
         self.refresh()
         return result
 
-    def deselect_all_for_analysis(self, selected, state_file):
-        """Make every object inactive (out of the model), the background too.
+    def deselect_all_for_analysis(self, selected, state_file, preserve=()):
+        """Disable objects except ``preserve`` and its background, recording their original state.
 
         The original state, with ``selected`` recorded in it, is written to
         ``state_file`` first and returned, for the RestoreState action to undo this.
+        Without ``preserve``, every object including the background is disabled.
         """
         state, modeled, _ = capture(self, selected, state_file)
-        self._editor.set_model_state(sorted(modeled), False)
+        keep = set(preserve)
+        if keep:
+            keep.update(state["background"])
+        self._editor.set_model_state(sorted(modeled - keep), False)
         self.refresh()
         return state
 
@@ -148,6 +161,14 @@ class Session:
         """The named components, reading geometry only for them instead of a full snapshot."""
         return self._reader.selected_components(names)
 
+    def z_bounds(self, name):
+        """Read only the named object's global z bounds through DesignReader."""
+        return self._reader.z_bounds(name)
+
+    def surface_triangles(self, name, folder):
+        """Read exactly one named object's surface through DesignReader."""
+        return self._reader.surface_triangles(name, folder)
+
     def details(self, component):
         """The extras of one object a report shows (id, solve inside, group, volume, area, ...)."""
         return self._reader.details(component)
@@ -171,6 +192,9 @@ class Session:
 
     def export_field_on_grid(self, expression, path, start, stop, step, solution):
         self._reader.export_field_on_grid(expression, path, start, stop, step, solution)
+
+    def export_field_at_points(self, expression, path, points, solution):
+        self._reader.export_field_at_points(expression, path, points, solution)
 
     def obtain_image_snapshot(self, component):
         """A BoardImage of ``component``; AEDT must run in graphical mode and configs.GRID_SIZE be set."""
@@ -222,6 +246,9 @@ class Session:
 
     def ensure_bz_expression(self):
         self._editor.ensure_bz_expression()
+
+    def ensure_j_expression(self):
+        self._editor.ensure_j_expression()
 
     def solve(self, setup, cores=None):
         return self._editor.solve(setup, cores)

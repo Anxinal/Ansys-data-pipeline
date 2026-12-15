@@ -11,6 +11,7 @@ SHOW_DESKTOP = False  # show the AEDT desktop, and leave it and the project open
 #   "analyse"   solve the design and export Bz above its board
 #   "sections"  solve every section listed in SECTIONS_FILE in place (CSV or "board = ... Sphere_positions = ..." lines)
 RUN_MODE = "analyse"
+FIELD_QUANTITY = "Bz"  # "Bz" above the board, or "J" magnitude inside the conductor
 SECTIONS_FILE = ""  # for "sections"
 BOARD = None  # the board to analyse; needed when the design has several
 CORES = None  # cores for the solve; None for AEDT's default
@@ -19,11 +20,17 @@ SOLVE = True  # False reuses the setup's existing solution
 # --- Bz analysis (Action/AnalysisActions/) ---
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent / "Result"  # root of every run's output
 DEFAULT_SETUP = "Setup1"
-DEFAULT_SCAN_HEIGHT = 0.060  # image plane height above the board's top face
-DEFAULT_GRID_STEP = 0.030  # image pixel size; also the Position grid step
+BOARD_SURFACE_Z = 1.93002286  # fixed top-surface macro for this chip, excluding pins/spheres
+DEFAULT_SCAN_HEIGHT = 0.060  # probe height above BOARD_SURFACE_Z, in model units
+DEFAULT_X_STEP = 0.030  # field-export spacing along global X, in model units
+DEFAULT_Y_STEP = 0.030  # field-export spacing along global Y, in model units
+DEFAULT_Z_STEP = 0.010  # spacing for 3D exports; 2D exports use a zero Z step
 # Fields-calculator named expression for the smoothed z-component of B;
 # BzAnalysis creates it in the project when it is missing.
 BZ_EXPRESSION = "smoothscalBz"
+J_EXPRESSION = "magJ"  # magnitude of the volume current-density vector, A/m^2
+J_PLANE_FRACTION = 0.5  # plane through the conductor thickness (0=bottom, 1=top)
+J_SURFACE_OFFSET = 0.005  # inward J sampling offset; capped at 1/4 local thickness
 
 # Fields-calculator expressions Session.get_session_info checks for. AEDT can
 # check a named expression by name but has no call that lists them all.

@@ -1,4 +1,4 @@
-from configs import DEFAULT_GRID_STEP
+from ..GridSpacing import DEFAULT_XY_STEP
 
 from ..Positions.Position import Position
 from .utils import print_info
@@ -54,14 +54,14 @@ class Component:
         """The exact (x, y, z) the component's position refers to: its bounding-box center."""
         return self.center
 
-    def position_on(self, step=DEFAULT_GRID_STEP, origin=(0.0, 0.0)):
+    def position_on(self, step=DEFAULT_XY_STEP, origin=(0.0, 0.0)):
         """The component's Position on a grid with this step and origin, keeping its height."""
         x, y, z = self.point
         return Position.from_point(x, y, step, origin, z)
 
     @property
     def position(self):
-        """The component's Position on the default grid (configs.DEFAULT_GRID_STEP, origin (0, 0))."""
+        """The component's Position using configured XY spacing and origin (0, 0)."""
         return self.position_on()
 
     def looks_like_sphere(self, tolerance=1e-6):

@@ -18,6 +18,8 @@ from configs import GRID_SIZE, TYPE_GROUPS
 from ImageData.BoardImage import BoardImage, crop_to_content
 from PIL import Image
 from .utils import file_stem, safe
+from .SurfaceMesh import read_triangles
+from .FieldSampling import field_calculator
 
 
 class DesignReader:
@@ -47,6 +49,24 @@ class DesignReader:
         """The live value of a design variable, as AEDT shows it."""
         return str(self.app.odesign.GetVariableValue(name))
 
+    def z_bounds(self, name):
+        """Global z bounds of exactly one named object, in model units."""
+        box = [float(value) for value in self.oeditor.GetObjectBoundingBox(name)]
+        if len(box) != 6:
+            raise ValueError(f'Invalid bounding box for {name}: {box}')
+        return box[2], box[5]
+
+    def surface_triangles(self, name, folder):
+        """Export just the named object's surface, in global model coordinates."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError('A surface export needs one explicit object name')
+        bounds = [float(v) for v in self.oeditor.GetObjectBoundingBox(name)]
+        if len(bounds) != 6:
+            raise ValueError(f'Invalid bounding box for {name}')
+        path = Path(folder) / 'conductor.obj'
+        self.oeditor.ExportModelMeshToFile(str(path), [name])
+        return read_triangles(path, bounds)
+
     def move_operations(self, name):
         """[(operation, [x, y, z expressions])] of the Move operations in an object's history."""
         history = self.oeditor.GetChildObject(name)
@@ -67,16 +87,7 @@ class DesignReader:
     def export_field_on_grid(self, expression, path, start, stop, step, solution):
         """Write a named field expression, on a grid in model units, to ``path`` at the current variable values."""
         app, units = self.app, self.app.modeler.model_units
-        variation = []
-        for name, variable in app.variable_manager.independent_design_variables.items():
-            variation += [f"{name}:=", [variable.expression]]
-        export_options = ["NAME:ExportOption", "IncludePtInOutput:=", True, "RefCSName:=", "Global",
-                          "PtInSI:=", False, "FieldInRefCS:=", True]
-
-        reporter = app.ofieldsreporter
-        reporter.CalcStack("clear")
-        try:
-            reporter.CopyNamedExprToStack(expression)
+        with field_calculator(app, expression) as (reporter, variation, export_options):
             reporter.ExportOnGrid(
                 str(path),
                 [f"{value}{units}" for value in start],
@@ -89,8 +100,18 @@ class DesignReader:
                 [f"0{units}"] * 3,
                 False,
             )
-        finally:
-            reporter.CalcStack("clear")
+
+    def export_field_at_points(self, expression, path, points, solution):
+        """One calculator export for all requested global XYZ points in model units."""
+        import numpy as np
+        points = np.asarray(points, dtype=float)
+        if points.ndim != 2 or points.shape[1] != 3 or not len(points) or not np.isfinite(points).all():
+            raise ValueError('Expected finite nonempty XYZ sample points')
+        path = Path(path)
+        point_file = path.with_suffix('.pts')
+        np.savetxt(point_file, points, fmt='%.16g', header=f'Unit={self.app.modeler.model_units}', comments='')
+        with field_calculator(self.app, expression) as (reporter, variation, options):
+            reporter.ExportToFile(str(path), str(point_file), solution, variation, options)
 
     def selected_components(self, names):
         """Read geometry only for explicit source parts, without a full snapshot."""

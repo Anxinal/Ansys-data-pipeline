@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "All fields (to_test.txt)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_all_fields.py",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "J analysis (AEDT GUI)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_j_gui.py",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}

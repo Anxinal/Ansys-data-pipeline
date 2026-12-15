@@ -15,11 +15,12 @@ class AnsysAction(ABC):
     SUCCESS = 0
     FAILURE = 1
 
-    def __init__(self, session, label="actionx"):
+    def __init__(self, session, label="actionx", skippable=True):
         self.session = session
         self.label = label
         self.error = None  # what went wrong when act() returns a non-zero status
         self.result = None  # what act() produced, if anything
+        self.skippable = skippable  # if False, a failure in this step stops the procedure
 
     @abstractmethod
     def act(self) -> int:
@@ -40,6 +41,9 @@ class AnsysAction(ABC):
             self.error = str(e)
             return self.FAILURE
         return self.SUCCESS
+    
+    def is_skippable(self):
+        return self.skippable
 
 
 class AnsysProcedure(AnsysAction):
@@ -58,6 +62,10 @@ class AnsysProcedure(AnsysAction):
                 action.error = f"{type(e).__name__}: {e}"
                 status = self.FAILURE
             if status != self.SUCCESS:
+                if action.is_skippable():
+                    print(f"Warning: {action.label} failed but is skippable: {action.error}")
+                    print(f"The error message is {action.error}. The procedure will continue to run the next steps.")
+                    continue
                 self.failed, self.error = action, action.error
                 return status
         return self.SUCCESS
