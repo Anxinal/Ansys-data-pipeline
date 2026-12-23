@@ -25,6 +25,7 @@ class RootCase(AnsysProcedure):
     def __init__(self, session, candidate, bz_options, case_dir, previous_board=None, procedure=BzProcedure, geometry=None):
         section, pair = candidate.section, candidate.pair
         self.case_dir = Path(case_dir)
+        self._skip_failed_solve = False
         options = {**bz_options,'output_dir':self.case_dir,'case_id':self.case_dir.name}
         if geometry is not None:
             options['geometry'] = geometry
@@ -36,6 +37,7 @@ class RootCase(AnsysProcedure):
                         "VCC pin count": pair.a.value, "GND pin count": pair.b.value}
 
     def act(self):
+        self._skip_failed_solve = False
         self.case_dir.mkdir(parents=True, exist_ok=True)
         print(f'Running {self.case_dir.name}: {self.summary}', flush=True)
         status = super().act()
@@ -43,4 +45,10 @@ class RootCase(AnsysProcedure):
         if status:
             self.result["error"] = f"{self.failed.label}: {self.error}"
         (self.case_dir / "result.json").write_text(json.dumps(self.result, indent=2, default=str))
+        if status and self.failed is self.analysis:
+            solve = getattr(self.analysis, "solve_action", None)
+            self._skip_failed_solve = solve is not None and self.analysis.failed is solve
         return status
+
+    def is_skippable(self):
+        return self._skip_failed_solve

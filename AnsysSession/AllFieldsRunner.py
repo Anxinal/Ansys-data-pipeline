@@ -3,7 +3,7 @@ import traceback
 from .RunRecovery import finish_run
 
 
-def run(options,output):
+def run(options,output,procedure=None,**procedure_options):
     from ansys.aedt.core import settings
     from .ConfiguredSession import open_configured
     from .Action.SelectAndAnalyseWorkflow.RootAnalysis import RootAnalysis
@@ -20,8 +20,12 @@ def run(options,output):
     try:
         desktop,session = open_configured(options,output)
         report.update(project=session.path,design=session.design)
-        job = RootAnalysis(session,options,j_options(options),output/'cases',procedure=AllFieldsProcedure)
-        report.update(results=job.run(),status='success')
+        job = RootAnalysis(session,options,{**j_options(options),**procedure_options},output/'cases',
+                           procedure=procedure or AllFieldsProcedure)
+        results = job.run()
+        failed_cases = sum(case['status'] == 'failed' for case in results)
+        report.update(results=results,failed_cases=failed_cases,
+                      status='completed_with_errors' if failed_cases else 'success')
     except BaseException as error:
         report.update(status='failed',error=f'{type(error).__name__}: {error}')
         traceback.print_exc()

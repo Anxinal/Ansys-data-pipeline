@@ -21,16 +21,22 @@ def projected_hits(triangles, x, y, tolerance):
         yield rows+j0, cols+i0, (a[2]+s*u[2]+t*v[2])[inside]
 
 
-def upper_intervals(triangles, x, y, tolerance):
-    """The highest closed vertical interval; odd intersection counts are unsafe."""
+def closed_columns(triangles, x, y, tolerance):
+    """Yield sorted entry/exit heights for each unambiguous vertical ray."""
     columns = {}
     for rows, cols, heights in projected_hits(triangles, x, y, tolerance):
         for row, col, height in zip(rows, cols, heights):
             columns.setdefault((row, col), []).append(height)
-    bottom = np.full((len(y), len(x)), np.nan)
     for index, heights in columns.items():
         unique = np.sort(heights)
         unique = unique[np.r_[True, np.diff(unique) > tolerance]]
         if len(unique) >= 2 and len(unique) % 2 == 0:
-            bottom[index] = unique[-2]
+            yield index, unique
+
+
+def upper_intervals(triangles, x, y, tolerance):
+    """The bottom of the highest closed interval at each grid point."""
+    bottom = np.full((len(y), len(x)), np.nan)
+    for index, heights in closed_columns(triangles, x, y, tolerance):
+        bottom[index] = heights[-2]
     return bottom

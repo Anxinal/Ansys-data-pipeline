@@ -10,9 +10,9 @@ class BzExport(TwoDimensionFieldExport):
     def __init__(self, session, board, setup=DEFAULT_SETUP, output_dir=DEFAULT_OUTPUT_DIR,
                  scan_height=DEFAULT_SCAN_HEIGHT, step=None, label='export',
                  geometry=None, surface_z=BOARD_SURFACE_Z, *,
-                 x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP):
+                 x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP, xy_grid=None):
         super().__init__(session,board,setup,output_dir,step=step,x_step=x_step,
-                         y_step=y_step,geometry=geometry,label=label)
+                         y_step=y_step,geometry=geometry,label=label,xy_grid=xy_grid)
         self.scan_height, self.surface_z = scan_height,surface_z
 
     def prepare(self):

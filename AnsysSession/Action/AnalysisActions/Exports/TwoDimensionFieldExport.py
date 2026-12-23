@@ -2,6 +2,7 @@
 from abc import abstractmethod
 from math import isfinite
 import numpy as np
+from Chips.XYGrid import XYGrid
 from .FieldExport import FieldExportMixin
 from .TwoDimensionExport import TwoDimensionExport
 from ..ScalarImage import load_scalar_image
@@ -10,20 +11,28 @@ from ..ScalarImage import load_scalar_image
 class TwoDimensionFieldExport(FieldExportMixin, TwoDimensionExport):
     nonnegative = False
 
+    def __init__(self, *args, xy_grid=None, **kwargs):
+        if xy_grid is not None:
+            kwargs['step'] = xy_grid.steps
+        super().__init__(*args, **kwargs)
+        self.xy_grid = xy_grid or XYGrid.from_bounds(self.bounds, self.steps)
+
     @abstractmethod
     def plane_z(self): ...
 
     def sampling_grid(self):
-        xmin,ymin,_,xmax,ymax,_ = self.bounds
+        x, y = self.xy_grid.x, self.xy_grid.y
         z = self.plane_z()
         if not isfinite(z):
             raise ValueError('Export plane height must be finite')
-        return (xmin,ymin,z),(xmax,ymax,z),(*self.steps,0)
+        return (x[0],y[0],z),(x[-1],y[-1],z),(*self.steps,0)
 
     image_plane = sampling_grid
 
     def read_image(self, path):
-        return load_scalar_image(path)
+        x, y, values = load_scalar_image(path)
+        self.xy_grid.validate_axes(x, y)
+        return self.xy_grid.x, self.xy_grid.y, values
 
     def image_data(self, x, y, values, valid, grid):
         return ({'x':x,'y':y,self.value_key:values,'valid':valid}, {'z':grid[0][2]})

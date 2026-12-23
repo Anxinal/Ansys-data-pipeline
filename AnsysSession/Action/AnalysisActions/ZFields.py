@@ -3,8 +3,9 @@ from pathlib import Path
 import numpy as np
 
 
-def field_grid(exports):
-    fields, x, y = {}, None, None
+def field_grid(exports, xy_grid=None):
+    fields = {}
+    x, y = (xy_grid.x, xy_grid.y) if xy_grid is not None else (None, None)
     for export in exports:
         result = export.result or {}
         path = Path(result.get('npz file', ''))
@@ -15,7 +16,8 @@ def field_grid(exports):
             xx, yy = data['x'], data['y']
             if x is not None and (not np.array_equal(x, xx) or not np.array_equal(y, yy)):
                 raise ValueError('Associated field exports use different XY grids')
-            x, y = xx.copy(), yy.copy()
+            if x is None:
+                x, y = xx, yy
         fields[quantity] = str(path.resolve())
     if not fields:
         raise ValueError('A Z surface map requires an associated field export')

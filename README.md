@@ -452,7 +452,8 @@ For one fixed rotation, use the existing dataset transform hook:
 
 ```python
 from MFieldData.Augmentation import RotationAugmentation, AugmentGenerator
-rotated = ChipDataset("Result", transform=RotationAugmentation(90))
+rotation = RotationAugmentation(90)
+rotated = ChipDataset("Result", transform=rotation.augment_individual_data)
 variants = AugmentGenerator().augment_with_function(base[0])  # three sample dicts
 ```
 

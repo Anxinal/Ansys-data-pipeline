@@ -19,4 +19,4 @@ class RotationDataset(Dataset):
         if not 0 <= index < len(self):
             raise IndexError(index)
         case,rotation = divmod(index,len(self.rotations))
-        return self.rotations[rotation](self.dataset[case])
+        return self.rotations[rotation].augment_individual_data(self.dataset[case])

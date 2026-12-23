@@ -2,10 +2,10 @@
 
 from configs import DEFAULT_SETUP
 
-from ..Action import AnsysAction
+from ..Action import AnsysAction, RetryandSkippableAction
 
 
-class BzAnalysis(AnsysAction):
+class BzAnalysis(RetryandSkippableAction):
     """Solve the setup in the active design. Save the project afterwards to keep the solution."""
 
     def __init__(self, session, setup=DEFAULT_SETUP, cores=None):

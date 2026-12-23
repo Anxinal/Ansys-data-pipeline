@@ -48,6 +48,16 @@ def write_surface(path, names):
     Path(path).write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 0 1 1\n'
                           'f 1 2 3\nf 4 5 6\n')
 native.ExportModelMeshToFile.side_effect = write_surface
+def write_grid(path, start, stop, step, *args):
+    from pathlib import Path
+    import numpy as np
+    axes = []
+    for lo, hi, spacing in zip(start[:2], stop[:2], step[:2]):
+        lo, hi, spacing = (float(v[:-2]) for v in (lo, hi, spacing))
+        axes.append(lo + np.arange(round((hi-lo)/spacing) + 1)*spacing)
+    x, y = axes
+    Path(path).write_text(''.join(f'{a} {b} {start[2][:-2]} {(1+a+2*b)*.001}\n' for b in y for a in x))
+app.ofieldsreporter.ExportOnGrid.side_effect = write_grid
 '''
 
 
@@ -103,10 +113,6 @@ app.analyze_setup.return_value = True
 app.project_name, app.modeler.model_units = 'P', 'mm'
 app.existing_analysis_sweeps = ['Setup1 : LastAdaptive']
 app.variable_manager.independent_design_variables = {}
-def write_grid(path, *arguments):
-    with open(path, 'w') as stream:
-        stream.write('0 0 1 0.001\n1 0 1 0.002\n0 1 1 0.003\n1 1 1 0.004\n' * 5)
-app.ofieldsreporter.ExportOnGrid.side_effect = write_grid
 seen, verdicts = [], [1] * 10
 def validate(log_file):
     seen.append((list(groups['Non Model']), dict(values)))
@@ -406,10 +412,6 @@ app.existing_analysis_sweeps = ['Setup1 : LastAdaptive']
 app.variable_manager.independent_design_variables = {'w': Mock(expression='2mm')}
 reporter = app.ofieldsreporter
 reporter.DoesNamedExpressionExists.return_value = False
-def write_grid(path, *arguments):
-    with open(path, 'w') as stream:
-        stream.write('x y z Bz\n' + '0 0 1 0.001\n1 0 1 0.002\n0 1 1 0.003\n1 1 1 0.004\n' * 5)
-reporter.ExportOnGrid.side_effect = write_grid
 board = Mock(bounding_box=[0, 0, 0, 1, 1, 1])
 board.name = 'Board'
 folder = tempfile.mkdtemp()
@@ -417,7 +419,7 @@ result = BzProcedure(session,board,output_dir=folder,step=0.5,surface_z=1.2,z_ou
 app.analyze_setup.assert_called_once_with('Setup1', cores=None)
 reporter.AddNamedExpression.assert_called_once()
 arguments = reporter.ExportOnGrid.call_args.args
-assert arguments[0].endswith('P_D1_Setup1_Bz.fld') and arguments[1][:2] == ['0mm', '0mm'], arguments
+assert arguments[0].endswith('P_D1_Setup1_Bz.fld') and arguments[1][:2] == ['0.0mm', '0.0mm'], arguments
 assert arguments[4] == 'Setup1 : LastAdaptive' and arguments[5] == ['w:=', ['2mm']], arguments
 assert arguments[1][2] == '1.26mm', arguments
 assert result['solution'] == 'Setup1 : LastAdaptive' and result['Bz max (T)'] == 0.004, result

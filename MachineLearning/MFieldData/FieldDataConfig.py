@@ -1,0 +1,2 @@
+X_BOUND = 300
+Y_BOUND = 300

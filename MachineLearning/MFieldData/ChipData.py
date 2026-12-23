@@ -1,12 +1,35 @@
 """One aligned analysis case, loaded from files or assembled from augmented fields."""
+from abc import ABC, abstractmethod
+from copy import deepcopy
+
 import numpy as np
 from .MFieldData import MFieldData
 from .JFieldData import JFieldData
 from .ZData import ZData
 from .CaseIdentity import validate_identity
 
+class ComposedData(ABC):
+    def __init__(self,metadata=None):
+        self.metadata = dict(metadata or {})
+    def __init__(self, to_compose: dict):
+        self._composed = dict(to_compose)
+        self.metadata = dict(self._composed.get('metadata',{}))
+    @abstractmethod
+    def get(self):
+        pass
+    @abstractmethod
+    def read(self):
+        pass
 
-class AnalysisData:
+    def get_item_from_index(self,index):
+        """Return a single item from the underlying data, if possible."""
+        raise NotImplementedError('Override get_item_from_index() to return a single item from the underlying data')
+
+    def copy(self, index):
+        return deepcopy(self.get_item_from_index(index), metadata=self.metadata)
+
+    
+class TwoDAnalysisData(ComposedData):
     def __init__(self,case,z_key='probe_to_surface_z',z=None,*,metadata=None):
         self.case,self.metadata = None,dict(metadata or {})
         if z is not None:

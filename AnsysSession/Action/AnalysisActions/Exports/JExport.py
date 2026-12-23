@@ -13,11 +13,12 @@ class JExport(TwoDimensionFieldExport):
 
     def __init__(self, session, board, setup=DEFAULT_SETUP, output_dir=DEFAULT_OUTPUT_DIR/'J',
                  step=None, plane_fraction=J_PLANE_FRACTION, geometry=None, *,
-                 x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP, surface_offset=J_SURFACE_OFFSET, samples=None, surface_cache=None):
+                 x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP, surface_offset=J_SURFACE_OFFSET, samples=None, surface_cache=None, xy_grid=None):
         geometry = geometry or ResolveProbeGeometry(session,board,BOARD_SURFACE_Z,DEFAULT_SCAN_HEIGHT,plane_fraction).run()
         super().__init__(session,board,setup,output_dir,step=step,x_step=x_step,
-                         y_step=y_step,geometry=geometry,label='Export_J')
-        self.samples = samples or SampleSurfaceFollowing(session,board,geometry,self.output_dir,self.steps,surface_offset,cache=surface_cache)
+                         y_step=y_step,geometry=geometry,label='Export_J',xy_grid=xy_grid)
+        self.samples = samples or SampleSurfaceFollowing(session,board,geometry,self.output_dir,self.steps,surface_offset,
+                                                        xy_grid=self.xy_grid,cache=surface_cache)
 
     def prepare(self):
         self.session.ensure_j_expression()

@@ -24,7 +24,8 @@ class BzProcedure(AnsysProcedure):
                  z_output_dir=None, case_id='standalone', *, x_step=DEFAULT_X_STEP, y_step=DEFAULT_Y_STEP, surface_cache=None):
         geometry = geometry or ResolveProbeGeometry(session,board,surface_z,scan_height,plane_fraction).run()
         self.export = BzExport(session, board, setup, output_dir, scan_height, step,geometry=geometry,x_step=x_step,y_step=y_step)
-        self.z_export = ZExport(session,board,geometry,z_output_dir or Path(output_dir).parent/'Z',case_id,[self.export],surface_cache=surface_cache)
+        self.z_export = ZExport(session,board,geometry,z_output_dir or Path(output_dir).parent/'Z',case_id,[self.export],
+                                surface_cache=surface_cache,xy_grid=self.export.xy_grid)
         actions = ([BzAnalysis(session,setup,cores)] if solve else []) + [self.export,self.z_export]
         super().__init__(actions, session, label)
 

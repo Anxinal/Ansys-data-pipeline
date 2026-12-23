@@ -15,12 +15,11 @@ class AnsysAction(ABC):
     SUCCESS = 0
     FAILURE = 1
 
-    def __init__(self, session, label="actionx", skippable=True):
+    def __init__(self, session, label="actionx"):
         self.session = session
         self.label = label
         self.error = None  # what went wrong when act() returns a non-zero status
         self.result = None  # what act() produced, if anything
-        self.skippable = skippable  # if False, a failure in this step stops the procedure
 
     @abstractmethod
     def act(self) -> int:
@@ -43,8 +42,39 @@ class AnsysAction(ABC):
         return self.SUCCESS
     
     def is_skippable(self):
-        return self.skippable
+        return False
+    
+class SkippableAction(AnsysAction):
+    """An action that can be skipped if it fails."""
 
+    def is_skippable(self):
+        return True
+
+class RetryAction(AnsysAction):
+    """Retry one action in place. Exhaustion stops its dependent steps."""
+
+    def __init__(self, action, max_attempts=3):
+        super().__init__(action.session, action.label)
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be positive")
+        self.action = action
+        self.max_attempts = max_attempts
+        self.attempts = 0
+
+    def act(self):
+        self.result = self.error = None
+        for self.attempts in range(1, self.max_attempts + 1):
+            self.action.error = None
+            try:
+                if self.action.act() == self.SUCCESS:
+                    self.result = self.action.result
+                    self.error = None
+                    return self.SUCCESS
+                self.error = self.action.error or "Action returned a failure status"
+            except Exception as error:
+                self.error = f"{type(error).__name__}: {error}"
+            print(f"{self.label} attempt {self.attempts}/{self.max_attempts} failed: {self.error}", flush=True)
+        return self.FAILURE
 
 class AnsysProcedure(AnsysAction):
     """Actions on the same Session that must run in order; stops at the first failure."""
@@ -55,6 +85,7 @@ class AnsysProcedure(AnsysAction):
         self.failed = None  # the action that failed, if any
 
     def act(self):
+        failure_count = 0
         for action in self.actions:
             try:
                 status = action.act()
@@ -65,7 +96,10 @@ class AnsysProcedure(AnsysAction):
                 if action.is_skippable():
                     print(f"Warning: {action.label} failed but is skippable: {action.error}")
                     print(f"The error message is {action.error}. The procedure will continue to run the next steps.")
+                    failure_count += 1
                     continue
                 self.failed, self.error = action, action.error
                 return status
+        if failure_count:
+            print(f"Warning: {failure_count} skippable steps failed in {self.label}.")
         return self.SUCCESS

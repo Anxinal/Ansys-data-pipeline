@@ -15,6 +15,7 @@ class IsolatedProcedure(AnsysProcedure):
         deselect = DeselectAll(session, selected, state_file, preserve)
         super().__init__([deselect, BackgroundSelect(session, deselect), *steps], session, label)
         self.restore = RestoreState(session, state_file)
+        
 
     def act(self):
         state_file = self.restore.state_file
